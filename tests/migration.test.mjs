@@ -143,7 +143,7 @@ test('public AI pages omit editorial review dates while retaining references', a
       }
     }
   }
-  assert.equal(articles, 21);
+  assert.equal(articles, 20 + navigation.weekly.length);
 });
 
 test('all generated internal page links resolve and no Liquid syntax leaks', async () => {
@@ -463,4 +463,19 @@ test('top navigation highlights exactly the containing section on landing pages 
   }
   const missing = await read('404.html');
   assert.doesNotMatch(missing, /class="[^"]*VPNavBarMenuLink[^"\n]*\bactive\b/);
+});
+
+test('December 1 news brief preserves citations and distinguishes prior-week context', async () => {
+  const matter = (await import('gray-matter')).default;
+  const { content } = matter(await readFile(path.join(root, 'ai-weekly/2026-week49.md'), 'utf8'));
+  const citations = [...content.matchAll(/\[\[(\d+)\]\]\((https:\/\/[^)]+)\)/g)];
+  const references = [...content.matchAll(/^- \[(\d+)\] \[[^\n]+?\]\((https:\/\/[^)]+)\)/gm)];
+  assert.equal(references.length, 10);
+  assert.deepEqual(new Map(citations.map(([, n, url]) => [n, url])), new Map(references.map(([, n, url]) => [n, url])));
+  assert.equal([...content.matchAll(/^## \d+\. /gm)].length, 6);
+  assert.match(content, /## 上周延伸：[\s\S]*2026 年 11 月 27 日/);
+  const html = await read('ai-weekly/2026-11-30/index.html');
+  for (const term of ['CIRG', 'Project C2', 'Siri AI', 'Search Services History', '上周延伸']) assert.ok(html.includes(term), term);
+  for (const [, , url] of references) assert.ok(html.includes(url), url);
+  assert.ok((await read('sitemap.xml')).includes('/ai-weekly/2026-11-30/'));
 });

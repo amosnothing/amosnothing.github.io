@@ -1,7 +1,7 @@
 ---
 title: AI 软件工程：前沿技术与企业实践
 category: AI 软件工程
-updated_at: 2026-11-27
+updated_at: 2026-12-02
 level: 通识进阶
 ---
 
@@ -22,5 +22,9 @@ level: 通识进阶
 先理解编程智能体，再了解上下文与协作方式。想知道 Claude Code、Codex、DeepSeek Harness 背后怎么运转，可以接着读 [Harness 工作原理](/ai-software/agent-harness/)，跟着一次 bug 修复看模型和工具如何往返。随后学习测试审查，最后比较企业案例与落地指标。
 
 如果工作中常用截图和操作录像排查问题，可以阅读 [AI 是如何识别图片与视频的](/ai-software/image-video-understanding/)，理解视觉特征、图文关联与视频时间关系，并学习怎样核验视觉分析结果。
+
+## 常用术语
+
+遇到 MCP、Skill、Hook、AGENTS.md、规格驱动开发、Vibe Coding、Evals 或提示注入等名词，可以从 [术语与方法](/ai-software/terminology/) 查阅。各篇结合具体开发任务解释用途、分工与验证方式。
 
 ## 文章目录

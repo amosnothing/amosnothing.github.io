@@ -143,7 +143,7 @@ test('public AI pages omit editorial review dates while retaining references', a
       }
     }
   }
-  assert.equal(articles, 20 + navigation.weekly.length);
+  assert.equal(articles, 28 + navigation.weekly.length);
 });
 
 test('all generated internal page links resolve and no Liquid syntax leaks', async () => {
@@ -335,10 +335,13 @@ test('legacy redirects preserve query and fragment and reject unsafe targets', a
 test('software engineering articles have sources, standard sections and short English navigation', async () => {
   const matter = (await import('gray-matter')).default;
   const articles = (await files(path.join(root, 'ai-software'))).filter(file => file.endsWith('.md') && !file.endsWith('/index.md'));
-  assert.equal(articles.length, 9);
+  assert.equal(articles.length, 17);
   assert.deepEqual(navigation.software.flatMap(group => group.items.map(item => item.link)), [
     '/ai-software/coding-agents/', '/ai-software/context-and-multi-agent/', '/ai-software/agent-harness/', '/ai-software/image-video-understanding/', '/ai-software/from-request-to-code/', '/ai-software/quality-engineering/', '/ai-software/enterprise-adoption/',
     '/ai-software/alibaba-rd-practice/', '/ai-software/bytedance-testing/',
+    '/ai-software/model-context-protocol/', '/ai-software/agent-skills/', '/ai-software/agent-hooks/',
+    '/ai-software/project-instructions/', '/ai-software/spec-driven-development/', '/ai-software/vibe-coding/',
+    '/ai-software/agent-evals/', '/ai-software/prompt-injection/',
   ]);
   const index = await read('ai-software/index.html');
   for (const file of articles) {
@@ -403,6 +406,7 @@ test('software topics have collapsible groups, group landing pages and stable ar
     ['development', '研发技术', ['coding-agents', 'context-and-multi-agent', 'agent-harness', 'image-video-understanding', 'from-request-to-code']],
     ['testing', '测试质量', ['quality-engineering']],
     ['enterprise', '企业实践', ['enterprise-adoption', 'alibaba-rd-practice', 'bytedance-testing']],
+    ['terminology', '术语与方法', ['model-context-protocol', 'agent-skills', 'agent-hooks', 'project-instructions', 'spec-driven-development', 'vibe-coding', 'agent-evals', 'prompt-injection']],
   ];
   assert.equal(navigation.software.length, expected.length);
   const overview = await read('ai-software/index.html');
@@ -422,8 +426,8 @@ test('software topics have collapsible groups, group landing pages and stable ar
       assert.ok(landing.includes(source.data.title) && landing.includes(route));
       const html = await read(route.slice(1) + 'index.html');
       const sections = [...html.matchAll(/<section class="VPSidebarItem level-0([^"]*)"/g)];
-      assert.equal(sections.filter(([, classes]) => classes.split(' ').includes('collapsible')).length, 3);
-      assert.equal((html.match(/class="VPSidebarItem level-1 is-link/g) || []).length, 10);
+      assert.equal(sections.filter(([, classes]) => classes.split(' ').includes('collapsible')).length, 4);
+      assert.equal((html.match(/class="VPSidebarItem level-1 is-link/g) || []).length, 18);
       for (const [, title] of expected) assert.ok(html.includes(title));
     }
   }
@@ -508,4 +512,37 @@ test('public pages omit repository maintenance and news editing instructions', a
   assert.ok(archive.includes('AI 研究、产品与行业动态，按周归档。'));
   assert.doesNotMatch(archive, /Markdown|ISO 周|2026-week48\.md/);
   assert.doesNotMatch(await read('ai-weekly/2026-11-23/index.html'), editorialNotes);
+});
+
+
+test('AI engineering terminology connects definitions, constructed tasks and published discovery paths', async () => {
+  const matter = (await import('gray-matter')).default;
+  const names = ['model-context-protocol', 'agent-skills', 'agent-hooks', 'project-instructions',
+    'spec-driven-development', 'vibe-coding', 'agent-evals', 'prompt-injection'];
+  const index = await read('ai-software/index.html');
+  const landing = await read('ai-software/terminology/index.html');
+  const sitemap = await read('sitemap.xml');
+  const { createRequire } = await import('node:module');
+  const { pathToFileURL } = await import('node:url');
+  const require = createRequire(import.meta.resolve('vitepress'));
+  const MiniSearch = require('minisearch');
+  const asset = (await files(path.join(dist, 'assets'))).find(file => file.includes('@localSearchIndexroot'));
+  const data = (await import(pathToFileURL(asset))).default;
+  const search = MiniSearch.loadJSON(data, { fields: ['title', 'titles', 'text'], storeFields: ['title', 'titles'] });
+  const queries = ['MCP', 'Skill', 'Hook', 'AGENTS', 'SDD', 'Vibe', 'Evals', 'Injection'];
+  assert.ok(index.includes('/ai-software/terminology/'));
+  for (const [i, name] of names.entries()) {
+    const { content } = matter(await readFile(path.join(root, `ai-software/terminology/${name}.md`), 'utf8'));
+    const example = content.split('## 2. 核心价值与应用场景')[1].split('## 3.')[0];
+    assert.match(example, /教学构造/, name);
+    assert.match(content, /\*\*误区：/, name);
+    assert.match(content, /实践中/, name);
+    const route = `/ai-software/${name}/`;
+    assert.ok(index.includes(route) && landing.includes(route) && sitemap.includes(route), name);
+    assert.ok(search.search(queries[i], { prefix: true }).some(result => result.id.includes(route)), `${name}: searchable published page`);
+    const html = await read(route.slice(1) + 'index.html');
+    for (const [, url] of content.matchAll(/\]\((\/[^)#]+)(?:#[^)]*)?\)/g)) {
+      assert.ok(html.includes(url), `${name}: related reading ${url}`);
+    }
+  }
 });

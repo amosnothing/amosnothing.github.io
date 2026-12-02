@@ -245,6 +245,23 @@ test('weekly news uses one ISO-week-named file per week and appears in navigatio
     weeks.add(name);
     const source = matter(await readFile(file, 'utf8'));
     assert.equal(weeklyFileStem(source.data.week_start), name);
+    const sections = [...source.content.matchAll(/^## (国内资讯|国外资讯)\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)];
+    assert.deepEqual(sections.map(([, region]) => region), ['国内资讯', '国外资讯'], name);
+    for (const [, region, body] of sections) {
+      const items = [...body.matchAll(/^### (\d{4}-\d{2}-\d{2})｜([^\n]+)\n([\s\S]*?)(?=^### |$(?![\s\S]))/gm)];
+      assert.ok(items.length > 0, `${name}: ${region} must contain news`);
+      const dates = items.map(([, date]) => date);
+      assert.deepEqual(dates, [...dates].sort().reverse(), `${name}: ${region} newest first`);
+      for (const [, date, title, text] of items) {
+        assert.equal(text.match(/\*\*(?:发布|报道)日期\*\*：(\d{4}-\d{2}-\d{2})/)[1], date, title);
+        assert.ok(date >= new Date(source.data.week_start).toISOString().slice(0, 10) && date <= new Date(source.data.week_end).toISOString().slice(0, 10), title);
+      }
+    }
+    const citations = [...source.content.matchAll(/\[\[(\d+)\]\]\((https:\/\/[^)]+)\)/g)];
+    const references = [...source.content.matchAll(/^- \[(\d+)\] \[[^\n]+?\]\((https:\/\/[^)]+)\)/gm)];
+    assert.deepEqual(new Map(citations.map(([, n, url]) => [n, url])), new Map(references.map(([, n, url]) => [n, url])), name);
+    assert.deepEqual([...new Set(citations.map(([, n]) => Number(n)))], references.map((_, i) => i + 1), name);
+
     const date = new Date(source.data.week_start).toISOString().slice(0, 10);
     assert.equal(new Date(source.data.week_end) - new Date(source.data.week_start), 6 * 86400000);
     assert.ok(new Date(source.data.updated_at) >= new Date(source.data.week_start));
@@ -259,10 +276,10 @@ test('weekly news uses one ISO-week-named file per week and appears in navigatio
   }
   const first = await read('ai-weekly/2026-11-23/index.html');
   for (const topic of ['蛋白质设计', 'Claude Ship', 'Working with AI', '量子算法', 'Shirudo', 'RoboTrack', 'Private Inference', 'Install as app', 'SWE-2.1', 'Skills over MCP', 'Niji 8', 'Siren']) assert.ok(first.includes(topic), topic);
-  assert.equal((first.match(/<h2 id="_\d+-/g) || []).length, 12);
+  assert.equal((first.match(/<h3 id="/g) || []).length, 14);
   assert.ok(first.includes('2026 年 11 月 27 日（北京时间）'));
   const updated = matter(await readFile(path.join(root, 'ai-weekly/2026-week48.md'), 'utf8'));
-  assert.equal(new Date(updated.data.updated_at).toISOString().slice(0, 10), '2026-11-27');
+  assert.equal(new Date(updated.data.updated_at).toISOString().slice(0, 10), '2026-12-02');
   const citations = [...updated.content.matchAll(/\[\[(\d+)\]\]\((https:\/\/[^)]+)\)/g)];
   const references = [...updated.content.matchAll(/^- \[(\d+)\] \[[^\n]+?\]\((https:\/\/[^)]+)\)/gm)];
   assert.deepEqual(new Map(citations.map(([, n, url]) => [n, url])), new Map(references.map(([, n, url]) => [n, url])));
@@ -470,12 +487,12 @@ test('December 1 news brief preserves citations and distinguishes prior-week con
   const { content } = matter(await readFile(path.join(root, 'ai-weekly/2026-week49.md'), 'utf8'));
   const citations = [...content.matchAll(/\[\[(\d+)\]\]\((https:\/\/[^)]+)\)/g)];
   const references = [...content.matchAll(/^- \[(\d+)\] \[[^\n]+?\]\((https:\/\/[^)]+)\)/gm)];
-  assert.equal(references.length, 10);
+  assert.equal(references.length, 13);
   assert.deepEqual(new Map(citations.map(([, n, url]) => [n, url])), new Map(references.map(([, n, url]) => [n, url])));
-  assert.equal([...content.matchAll(/^## \d+\. /gm)].length, 6);
+  assert.equal([...content.matchAll(/^### \d{4}-\d{2}-\d{2}｜/gm)].length, 9);
   assert.match(content, /## 上周延伸：[\s\S]*2026 年 11 月 27 日/);
   const html = await read('ai-weekly/2026-11-30/index.html');
-  for (const term of ['CIRG', 'Project C2', 'Siri AI', 'Search Services History', '上周延伸']) assert.ok(html.includes(term), term);
+  for (const term of ['CIRG', 'Project C2', 'Siri AI', 'Search Services History', '上周延伸', '国内资讯', '国外资讯', 'Seed Audio 1.5', 'Chatterfly', '深圳']) assert.ok(html.includes(term), term);
   for (const [, , url] of references) assert.ok(html.includes(url), url);
   assert.ok((await read('sitemap.xml')).includes('/ai-weekly/2026-11-30/'));
 });

@@ -479,3 +479,16 @@ test('December 1 news brief preserves citations and distinguishes prior-week con
   for (const [, , url] of references) assert.ok(html.includes(url), url);
   assert.ok((await read('sitemap.xml')).includes('/ai-weekly/2026-11-30/'));
 });
+
+test('public pages omit repository maintenance and news editing instructions', async () => {
+  const matter = (await import('gray-matter')).default;
+  const editorialNotes = /只维护一个 Markdown 文件|ISO 周数命名|同周消息追加到原文件|同一周的新消息继续补充本文件|本期收录\s*\d+\s*条|本次补充第\s*\d+[—–-]\d+\s*条|编辑规则留在维护文档|内部写作约束与自查过程/;
+  for (const file of (await files(path.join(root, '.vitepress/content'))).filter(file => file.endsWith('.md'))) {
+    const { content } = matter(await readFile(file, 'utf8'));
+    assert.doesNotMatch(content, editorialNotes, path.relative(root, file));
+  }
+  const archive = await read('ai-weekly/index.html');
+  assert.ok(archive.includes('AI 研究、产品与行业动态，按周归档。'));
+  assert.doesNotMatch(archive, /Markdown|ISO 周|2026-week48\.md/);
+  assert.doesNotMatch(await read('ai-weekly/2026-11-23/index.html'), editorialNotes);
+});

@@ -9,9 +9,21 @@ permalink: /ai-knowledge-base/
 
 # AI 通识
 
-面向非 AI 领域的专业研究人员，围绕科研资料处理、方法选择与结果核查，说明 AI 的计算机制和适用边界。原理、实证结果、产品声明与操作建议分别标明依据。
+面向非 AI 领域的专业研究人员，同时覆盖科研软件研发与测试，围绕科研资料处理、方法选择与结果核查，说明 AI 的计算机制和适用边界。原理、实证结果、产品声明与操作建议分别标明依据。
 
 建议按下列模块顺序阅读，也可以按当前工作需要选择主题。各篇从具体问题展开，文末列出专业来源及其支持范围。产品入口、访问条件和法规实施安排，实际使用前仍需核对当前说明。
+
+## 研发与测试阅读路径
+
+用于培训时，可按“基础控制 → 工具连接 → 接口与测试 → 部署安全”阅读；日常查阅时，可从具体问题跳转。下列工程主题均使用标明性质的教学场景，不将示例当作实测收益。
+
+| 当前问题 | 建议阅读 |
+| --- | --- |
+| 请求费用难估、输出变化大 | [Token 与计费](/ai-knowledge-base/fundamentals/tokens-and-cost/)、[生成参数](/ai-knowledge-base/fundamentals/generation-parameters/)、[能力边界](/ai-knowledge-base/fundamentals/capability-and-knowledge-limits/) |
+| 工具如何执行、代码和日志怎样提供 | [工具调用与 MCP](/ai-knowledge-base/frontiers/tool-calling-and-mcp/)、[上下文工程](/ai-knowledge-base/frontiers/context-engineering/) |
+| 接口解析失败、修改提示后效果下降 | [结构化输出](/ai-knowledge-base/practice/structured-outputs/)、[效果评估](/ai-knowledge-base/practice/evals-and-regression/) |
+| 是否需要训练、生成代码怎样验收 | [微调选型](/ai-knowledge-base/practice/fine-tuning-decisions/)、[编程与测试协作](/ai-knowledge-base/practice/ai-coding-and-testing/) |
+| 云端或自建如何选择、怎样限制风险 | [部署与量化](/ai-knowledge-base/ecosystem/deployment-and-quantization/)、[工程安全](/ai-knowledge-base/ecosystem/engineering-security/) |
 
 ## 怎样阅读来源与证据等级
 
@@ -35,6 +47,13 @@ permalink: /ai-knowledge-base/
 {% capture article_url %}{% link ai-knowledge-base/01-核心原理与基础概念/03-大模型幻觉（Hallucination）：成因分析与应对策略.md %}{% endcapture %}
 - [模型幻觉：事实、来源与待核实状态]({{ article_url | uri_escape }})
 
+{% capture article_url %}{% link ai-knowledge-base/01-核心原理与基础概念/04-Token 与计费：从文本长度到请求预算.md %}{% endcapture %}
+- [Token 与计费：从文本长度到请求预算]({{ article_url | uri_escape }})
+{% capture article_url %}{% link ai-knowledge-base/01-核心原理与基础概念/05-生成参数：稳定性、多样性与验证.md %}{% endcapture %}
+- [生成参数：稳定性、多样性与验证]({{ article_url | uri_escape }})
+{% capture article_url %}{% link ai-knowledge-base/01-核心原理与基础概念/06-能力边界：计算、逻辑与知识时效.md %}{% endcapture %}
+- [能力边界：计算、逻辑与知识时效]({{ article_url | uri_escape }})
+
 ## 02 · 前沿能力演进（2026最新进展）
 
 {% capture article_url %}{% link ai-knowledge-base/02-前沿能力演进（2026最新进展）/01-推理模型（Reasoning Models）：慢思考与复杂逻辑推演.md %}{% endcapture %}
@@ -43,6 +62,11 @@ permalink: /ai-knowledge-base/
 - [多模态技术：图像、声音与文字如何参与计算]({{ article_url | uri_escape }})
 {% capture article_url %}{% link ai-knowledge-base/02-前沿能力演进（2026最新进展）/03-AI智能体（AI Agents）：从对话交互到自主任务执行.md %}{% endcapture %}
 - [AI 智能体：工具执行、任务状态与授权边界]({{ article_url | uri_escape }})
+
+{% capture article_url %}{% link ai-knowledge-base/02-前沿能力演进（2026最新进展）/04-工具调用与 MCP：从生成参数到受控执行.md %}{% endcapture %}
+- [工具调用与 MCP：从生成参数到受控执行]({{ article_url | uri_escape }})
+{% capture article_url %}{% link ai-knowledge-base/02-前沿能力演进（2026最新进展）/05-上下文工程：代码、规范与错误证据的组织.md %}{% endcapture %}
+- [上下文工程：代码、规范与错误证据的组织]({{ article_url | uri_escape }})
 
 ## 03 · 高效应用与工程实践
 
@@ -53,9 +77,23 @@ permalink: /ai-knowledge-base/
 {% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/03-AI工作流自动化：多工具协同与效率提升实践.md %}{% endcapture %}
 - [科研工作流自动化：步骤、状态与失败恢复]({{ article_url | uri_escape }})
 
+{% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/04-结构化输出：格式约束与数据正确性的分工.md %}{% endcapture %}
+- [结构化输出：格式约束与数据正确性的分工]({{ article_url | uri_escape }})
+{% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/05-AI 效果评估：样本、评分与效果回归.md %}{% endcapture %}
+- [AI 效果评估：样本、评分与效果回归]({{ article_url | uri_escape }})
+{% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/06-微调的适用边界：提示、检索与训练的选择.md %}{% endcapture %}
+- [微调的适用边界：提示、检索与训练的选择]({{ article_url | uri_escape }})
+{% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/07-人机协作：任务拆解、测试与代码审查.md %}{% endcapture %}
+- [人机协作：任务拆解、测试与代码审查]({{ article_url | uri_escape }})
+
 ## 04 · 生态格局与安全合规
 
 {% capture article_url %}{% link ai-knowledge-base/04-生态格局与安全合规/01-全球主流大模型与AI工具生态全景（2026版）.md %}{% endcapture %}
 - [模型与工具选型：以科研任务为比较单位]({{ article_url | uri_escape }})
 {% capture article_url %}{% link ai-knowledge-base/04-生态格局与安全合规/02-AI数据安全与隐私保护：合规使用准则.md %}{% endcapture %}
 - [科研中的 AI 数据安全：处理依据、数据流与责任]({{ article_url | uri_escape }})
+
+{% capture article_url %}{% link ai-knowledge-base/04-生态格局与安全合规/03-部署选型：云端接口、开放权重与量化.md %}{% endcapture %}
+- [部署选型：云端接口、开放权重与量化]({{ article_url | uri_escape }})
+{% capture article_url %}{% link ai-knowledge-base/04-生态格局与安全合规/04-工程安全：指令边界、源码与许可核查.md %}{% endcapture %}
+- [工程安全：指令边界、源码与许可核查]({{ article_url | uri_escape }})

@@ -68,11 +68,11 @@ test('all previously published directory routes and utility endpoints remain ava
   for (const route of routes) assert.ok(await exists(path.join(dist, decodeURI(route), 'index.html')), route);
   for (const f of ['404.html', 'feed.xml', 'robots.txt', 'sitemap.xml']) assert.ok(await exists(path.join(dist, f)), f);
 });
-test('11 AI articles render topic-specific sections, evidence labels and verification metadata', async () => {
+test('22 AI articles render topic-specific sections, evidence labels and verification metadata', async () => {
   const matter = (await import('gray-matter')).default;
   const source = path.join(root, 'ai-knowledge-base');
   const articles = (await files(source)).filter(f => f.endsWith('.md') && !f.endsWith('/index.md'));
-  assert.equal(articles.length, 11);
+  assert.equal(articles.length, 22);
   for (const file of articles) {
     const relative = renderedDocument(file);
     const html = await read(relative);
@@ -143,7 +143,7 @@ test('public AI pages omit editorial review dates while retaining references', a
       }
     }
   }
-  assert.equal(articles, 28 + navigation.weekly.length);
+  assert.equal(articles, 39 + navigation.weekly.length);
 });
 
 test('all generated internal page links resolve and no Liquid syntax leaks', async () => {
@@ -570,4 +570,33 @@ test('AI engineering terminology connects definitions, constructed tasks and pub
       assert.ok(html.includes(url), `${name}: related reading ${url}`);
     }
   }
+});
+
+
+test('engineering basics are discoverable from overview, module navigation and sitemap', async () => {
+  const expected = {
+    fundamentals: ['tokens-and-cost', 'generation-parameters', 'capability-and-knowledge-limits'],
+    frontiers: ['tool-calling-and-mcp', 'context-engineering'],
+    practice: ['structured-outputs', 'evals-and-regression', 'fine-tuning-decisions', 'ai-coding-and-testing'],
+    ecosystem: ['deployment-and-quantization', 'engineering-security'],
+  };
+  const overview = await read('ai-knowledge-base/index.html');
+  const sitemap = await read('sitemap.xml');
+  for (const [group, slugs] of Object.entries(expected)) {
+    const base = `/ai-knowledge-base/${group}/`;
+    const landing = await read(base.slice(1) + 'index.html');
+    const links = navigation.groups.find(item => item.link === base).items.map(item => item.link);
+    for (const slug of slugs) {
+      const route = `${base}${slug}/`;
+      assert.ok(links.includes(route), `${route}: sidebar entry`);
+      assert.ok(overview.includes(route) && landing.includes(route), `${route}: reading entry points`);
+      assert.ok(sitemap.includes(route), `${route}: sitemap`);
+      const html = await read(route.slice(1) + 'index.html');
+      assert.ok(html.includes('教学构造'), `${route}: examples are not measured evidence`);
+    }
+  }
+  const parameters = await read('ai-knowledge-base/fundamentals/generation-parameters/index.html');
+  assert.ok(parameters.includes('低温度不是确定性保证'));
+  const structured = await read('ai-knowledge-base/practice/structured-outputs/index.html');
+  assert.ok(structured.includes('合法 JSON、符合结构、符合事实是三项不同检查'));
 });

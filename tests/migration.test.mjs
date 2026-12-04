@@ -117,7 +117,8 @@ test('general-knowledge articles connect mechanisms, examples and limitations', 
       assert.match(sections[1], /^跟着一个接口问题看机制$/, file);
       assert.match(sections[2], /^常见误区[：:]/, file);
       assert.match(sections[3], /^实际用法[：:]/, file);
-      assert.match(sections[4], /^记住这一句$/, file);
+      assert.equal(sections.length, 4, file);
+      assert.doesNotMatch(body, /记住这一句|放得下是容量，用得准看证据，改得对靠验证/, file);
       assert.match(body, /构造示例/, file);
       assert.match(body, /类比只解释容量/, file);
       assert.match(body, /空订单和正常订单/, file);
@@ -375,7 +376,7 @@ test('software engineering articles have sources, standard sections and short En
     assert.ok(index.includes(link));
     const html = await read(link.slice(1) + 'index.html');
     const sections = path.basename(file) === 'agent-evals.md'
-      ? ['核心摘要', '工程痛点', '技术路线', '团队操作步骤', '可复用的任务模板', '人工验收与度量', '记住这一句', '参考来源']
+      ? ['核心摘要', '工程痛点', '技术路线', '团队操作步骤', '可复用的任务模板', '人工验收与度量', '参考来源']
       : ['核心摘要', '概念解析与生活类比', '核心价值与应用场景', '最新演进与代表性实践', '常见认知误区与使用边界', '参考来源'];
     for (const section of sections) assert.ok(html.includes(section), `${link}: ${section}`);
     assert.ok(html.includes(data.title), link);
@@ -384,6 +385,8 @@ test('software engineering articles have sources, standard sections and short En
       assert.ok(html.includes('language-text') && html.includes('提交 SHA'), link);
       assert.match(content, /有效执行次数/);
       assert.match(content, /本文没有实际运行/);
+      assert.doesNotMatch(content, /记住这一句|先约定证据，再执行任务/);
+      assert.doesNotMatch(html, /记住这一句|先约定证据，再执行任务/);
     } else {
       assert.ok(!/^```/m.test(content), 'Unchanged introductory articles do not require code');
     }

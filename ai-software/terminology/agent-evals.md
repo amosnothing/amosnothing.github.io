@@ -71,10 +71,6 @@ sidebar_title: Evals 评测
 
 不要只保留成功记录，也不要根据失败结果临时修改评分条件。用于调试的任务和最终评价任务应分开；需求确需调整时，要记录版本并重新评价。本文没有实际运行两套工具，因此不提供成功率或收益数据。
 
-## 6. 记住这一句
-
-**先约定证据，再执行任务；验收代码和结果，不凭完成说明打分。**
-
 ## 参考来源
 
 - [1] [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) — Anthropic 工程经验；支持任务、执行记录、结果与评分器的评价框架，不代表本文任务已实测。

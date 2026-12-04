@@ -286,6 +286,30 @@ test('weekly news uses one ISO-week-named file per week and appears in navigatio
 });
 
 
+test('weekly citations match unique references and news dates stay within the issue', async () => {
+  const matter = (await import('gray-matter')).default;
+  const reports = (await files(path.join(root, 'ai-weekly'))).filter(file => file.endsWith('.md'));
+  for (const file of reports) {
+    const { data, content } = matter(await readFile(file, 'utf8'));
+    const name = path.basename(file);
+    const citations = [...content.matchAll(/\[\[(\d+)\]\]\((https:\/\/[^)]+)\)/g)];
+    const references = [...content.matchAll(/^- \[(\d+)\] \[[^\n]+?\]\((https:\/\/[^)]+)\)/gm)];
+    const referenceMap = new Map(references.map(([, number, url]) => [number, url]));
+    assert.ok(citations.length > 0, `${name}: citations required`);
+    assert.equal(referenceMap.size, references.length, `${name}: unique reference numbers`);
+    assert.deepEqual(references.map(([, number]) => Number(number)), references.map((_, i) => i + 1), `${name}: sequential references`);
+    assert.deepEqual(new Set(citations.map(([, number]) => number)), new Set(referenceMap.keys()), `${name}: no missing or unused references`);
+    for (const [, number, url] of citations) {
+      assert.equal(url, referenceMap.get(number), `${name}: citation ${number} URL`);
+    }
+    for (const [, date] of content.matchAll(/\*\*(?:发布|报道)日期\*\*：(\d{4}-\d{2}-\d{2})/g)) {
+      assert.ok(new Date(date) >= new Date(data.week_start), `${name}: date before issue`);
+      assert.ok(new Date(date) <= new Date(data.week_end), `${name}: date after issue`);
+      assert.ok(new Date(date) <= new Date(data.updated_at), `${name}: date after cutoff`);
+    }
+  }
+});
+
 test('ISO weekly filenames handle year boundaries and two-digit weeks', () => {
   assert.equal(weeklyFileStem('2026-11-23'), '2026-week48');
   assert.equal(weeklyFileStem('2025-12-29'), '2026-week01');
@@ -486,17 +510,18 @@ test('top navigation highlights exactly the containing section on landing pages 
   assert.doesNotMatch(missing, /class="[^"]*VPNavBarMenuLink[^"\n]*\bactive\b/);
 });
 
-test('December 1 news brief preserves citations and distinguishes prior-week context', async () => {
+test('December 4 news brief preserves citations, new releases and prior-week context', async () => {
   const matter = (await import('gray-matter')).default;
-  const { content } = matter(await readFile(path.join(root, 'ai-weekly/2026-week49.md'), 'utf8'));
+  const { data, content } = matter(await readFile(path.join(root, 'ai-weekly/2026-week49.md'), 'utf8'));
   const citations = [...content.matchAll(/\[\[(\d+)\]\]\((https:\/\/[^)]+)\)/g)];
   const references = [...content.matchAll(/^- \[(\d+)\] \[[^\n]+?\]\((https:\/\/[^)]+)\)/gm)];
-  assert.equal(references.length, 13);
+  assert.equal(new Date(data.updated_at).toISOString().slice(0, 10), '2026-12-04');
+  assert.equal(references.length, 20);
   assert.deepEqual(new Map(citations.map(([, n, url]) => [n, url])), new Map(references.map(([, n, url]) => [n, url])));
-  assert.equal([...content.matchAll(/^### \d{4}-\d{2}-\d{2}｜/gm)].length, 9);
+  assert.equal([...content.matchAll(/^### \d{4}-\d{2}-\d{2}｜/gm)].length, 16);
   assert.match(content, /## 上周延伸：[\s\S]*2026 年 11 月 27 日/);
   const html = await read('ai-weekly/2026-11-30/index.html');
-  for (const term of ['CIRG', 'Project C2', 'Siri AI', 'Search Services History', '上周延伸', '国内资讯', '国外资讯', 'Seed Audio 1.5', 'Chatterfly', '深圳']) assert.ok(html.includes(term), term);
+  for (const term of ['Molmo 3', 'dots', 'Gemini 4 Live', 'MolmoWeb 2', '抗量子密码迁移', '城市治理', 'Trainium3SR', 'CIRG', 'Project C2', 'Siri AI', 'Search Services History', '上周延伸', '国内资讯', '国外资讯', 'Seed Audio 1.5', 'Chatterfly', '深圳']) assert.ok(html.includes(term), term);
   for (const [, , url] of references) assert.ok(html.includes(url), url);
   assert.ok((await read('sitemap.xml')).includes('/ai-weekly/2026-11-30/'));
 });

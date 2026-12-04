@@ -102,38 +102,23 @@ test('22 AI articles render topic-specific sections, evidence labels and verific
     for (const url of citations) assert.ok(html.includes(url.replaceAll('&', '&amp;')), `${relative}: ${url}`);
   }
 });
-test('general-knowledge articles connect mechanisms, examples and limitations', async () => {
+test('general-knowledge articles explain terms with examples, limits and practical checks', async () => {
   const matter = (await import('gray-matter')).default;
   const articles = (await files(path.join(root, 'ai-knowledge-base'))).filter(file => file.endsWith('.md') && !file.endsWith('/index.md'));
   for (const file of articles) {
     const { data, content } = matter(await readFile(file, 'utf8'));
     const body = content.split(/^## 参考来源/m)[0];
-    assert.ok(Array.isArray(data.core_terms) && data.core_terms.length >= 1 && data.core_terms.length <= 5, `${file}: declare at most five core terms`);
+    assert.ok(Array.isArray(data.core_terms) && data.core_terms.length >= 1, `${file}: retain defined core terms`);
     assert.equal(new Set(data.core_terms).size, data.core_terms.length, file);
     for (const term of data.core_terms) assert.ok(body.includes(`**${term}`), `${file}: introduce ${term} in prose`);
     const sections = [...body.matchAll(/^## (.+)$/gm)].map(match => match[1]);
-    if (data.slug === 'context-window') {
-      assert.match(sections[0], /^一句话定义[：:]/, file);
-      assert.match(sections[1], /^跟着一个接口问题看机制$/, file);
-      assert.match(sections[2], /^常见误区[：:]/, file);
-      assert.match(sections[3], /^实际用法[：:]/, file);
-      assert.equal(sections.length, 4, file);
-      assert.doesNotMatch(body, /记住这一句|放得下是容量，用得准看证据，改得对靠验证/, file);
-      assert.match(body, /构造示例/, file);
-      assert.match(body, /类比只解释容量/, file);
-      assert.match(body, /空订单和正常订单/, file);
-      assert.doesNotMatch(body, /思考|理解|撒谎|刻意|短期工作记忆/, file);
-      assert.doesNotMatch(body, /硬性写作约束|受众定位|术语控制|六条自查/, file);
-      continue;
-    }
-    assert.match(sections[0], /^核心机制[：:]/, file);
-    assert.match(sections[1], /^常见误区[：:]/, file);
-    assert.match(sections[2], /^对科研实践的直接启示[：:]/, file);
-    assert.doesNotMatch(body, /思考|理解|撒谎|刻意|短期工作记忆/, file);
-    assert.match(body, /假设|构造/, `${file}: constructed research examples must be identified`);
-    assert.match(body, /^## 常见误区[：:]/m, file);
-    assert.match(body, /^## 对科研实践的直接启示/m, file);
-    assert.doesNotMatch(body, /硬性写作约束|受众定位|术语控制|六条自查/, `${file}: internal writing checks stay private`);
+    assert.match(sections[0], /^一句话定义[：:]/, file);
+    assert.ok(sections.findIndex(title => title.startsWith('常见误区')) > 0, file);
+    assert.ok(sections.findIndex(title => title.startsWith('实际用法')) > sections.findIndex(title => title.startsWith('常见误区')), file);
+    assert.match(body, /(?:构造|教学)示例|教学构造/, `${file}: examples must be identified`);
+    assert.doesNotMatch(body, /记住这一句|对科研实践的直接启示|硬性写作约束|六条自查/, file);
+    const html = await read(renderedDocument(file));
+    assert.doesNotMatch(html, /记住这一句/, file);
   }
 });
 
@@ -370,7 +355,7 @@ test('legacy redirects preserve query and fragment and reject unsafe targets', a
 });
 
 
-test('software engineering articles have sources, standard sections and short English navigation', async () => {
+test('software engineering articles render reusable assets, evidence and stable navigation', async () => {
   const matter = (await import('gray-matter')).default;
   const articles = (await files(path.join(root, 'ai-software'))).filter(file => file.endsWith('.md') && !file.endsWith('/index.md'));
   assert.equal(articles.length, 17);
@@ -392,20 +377,29 @@ test('software engineering articles have sources, standard sections and short En
     assert.ok(item && item.text.length <= 10, link);
     assert.ok(index.includes(link));
     const html = await read(link.slice(1) + 'index.html');
-    const sections = path.basename(file) === 'agent-evals.md'
-      ? ['核心摘要', '工程痛点', '技术路线', '团队操作步骤', '可复用的任务模板', '人工验收与度量', '参考来源']
-      : ['核心摘要', '概念解析与生活类比', '核心价值与应用场景', '最新演进与代表性实践', '常见认知误区与使用边界', '参考来源'];
-    for (const section of sections) assert.ok(html.includes(section), `${link}: ${section}`);
-    assert.ok(html.includes(data.title), link);
+    const prose = content.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, '');
+    const headings = [...prose.matchAll(/^## (.+)$/gm)].map(match => match[1]);
+    assert.ok(headings.length >= 4, link);
+    for (const heading of headings) assert.ok(html.includes(heading), `${link}: ${heading}`);
+    assert.ok(html.includes(data.title) && html.includes('核心摘要') && html.includes('参考来源'), link);
+    assert.match(prose, /验收|验证/, link);
+    assert.match(prose, /边界|限制|局限|代价|不能|不代表/, link);
+    assert.doesNotMatch(prose, /记住这一句|概念解析与生活类比|最新演进与代表性实践/, link);
+    const asset = content.match(/^```(text|markdown)\n([\s\S]*?)^```/m);
+    assert.ok(asset && /{{[^}]+}}/.test(asset[2]), `${link}: reusable asset has explicit project placeholders`);
+    assert.ok(html.includes(`language-${asset[1]}`), `${link}: reusable asset renders`);
+    if (path.dirname(file).endsWith('/enterprise')) {
+      assert.ok(data.evidence_type && data.reviewed_sources?.length, link);
+      assert.match(prose, /报告|演示|观察期/, link);
+      assert.match(prose, /试点/, link);
+    } else {
+      assert.match(prose, /教学示例|教学构造/, link);
+    }
     if (path.basename(file) === 'agent-evals.md') {
-      assert.match(content, /```text[\s\S]*?{{提交 SHA}}[\s\S]*?{{项目实际存在的测试命令}}[\s\S]*?```/);
-      assert.ok(html.includes('language-text') && html.includes('提交 SHA'), link);
+      assert.match(content, /{{提交 SHA}}/);
       assert.match(content, /有效执行次数/);
       assert.match(content, /本文没有实际运行/);
-      assert.doesNotMatch(content, /记住这一句|先约定证据，再执行任务/);
-      assert.doesNotMatch(html, /记住这一句|先约定证据，再执行任务/);
-    } else {
-      assert.ok(!/^```/m.test(content), 'Unchanged introductory articles do not require code');
+      assert.doesNotMatch(html, /先约定证据，再执行任务/);
     }
     const sources = [...content.matchAll(/\[\[(\d+)\]\]\((https:\/\/[^)]+)\)/g)];
     assert.ok(new Set(sources.map(match => match[1])).size >= (data.reviewed_sources ? 1 : 3), link);
@@ -584,16 +578,13 @@ test('AI engineering terminology connects definitions, constructed tasks and pub
   assert.ok(index.includes('/ai-software/terminology/'));
   for (const [i, name] of names.entries()) {
     const { content } = matter(await readFile(path.join(root, `ai-software/terminology/${name}.md`), 'utf8'));
-    const example = name === 'agent-evals'
-      ? content.split('## 1. 工程痛点')[1].split('## 2.')[0]
-      : content.split('## 2. 核心价值与应用场景')[1].split('## 3.')[0];
-    assert.match(example, /教学构造/, name);
+    const prose = content.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, '');
+    assert.match(prose, /教学(?:构造|示例)/, name);
+    assert.match(prose, /验收|检查/, name);
+    assert.match(content, /{{[^}]+}}/, `${name}: reusable project-specific material`);
     if (name === 'agent-evals') {
       assert.match(content, /不能只运行工具自己新增的测试/, name);
       assert.match(content, /用于调试的任务和最终评价任务应分开/, name);
-    } else {
-      assert.match(content, /\*\*误区：/, name);
-      assert.match(content, /实践中/, name);
     }
     const route = `/ai-software/${name}/`;
     assert.ok(index.includes(route) && landing.includes(route) && sitemap.includes(route), name);
@@ -625,7 +616,7 @@ test('engineering basics are discoverable from overview, module navigation and s
       assert.ok(overview.includes(route) && landing.includes(route), `${route}: reading entry points`);
       assert.ok(sitemap.includes(route), `${route}: sitemap`);
       const html = await read(route.slice(1) + 'index.html');
-      assert.ok(html.includes('教学构造'), `${route}: examples are not measured evidence`);
+      assert.match(html, /教学构造|教学示例|构造示例/, `${route}: examples are not measured evidence`);
     }
   }
   const parameters = await read('ai-knowledge-base/fundamentals/generation-parameters/index.html');

@@ -1,6 +1,7 @@
 ---
 layout: page
 title: AI 通识
+updated_at: 2026-12-04
 nav_order: 1
 has_toc: false
 subtitle: 人工智能基础、前沿能力、应用实践与安全合规
@@ -9,13 +10,13 @@ permalink: /ai-knowledge-base/
 
 # AI 通识
 
-面向非 AI 领域的专业研究人员，同时覆盖科研软件研发与测试，围绕科研资料处理、方法选择与结果核查，说明 AI 的计算机制和适用边界。原理、实证结果、产品声明与操作建议分别标明依据。
+面向非 AI 专业读者，以研发、测试、运维和技术产品人员为主，用具体问题说明 AI 的基本机制、常见误区和实际用法。研究结果、产品声明与操作建议分别说明依据。
 
 建议按下列模块顺序阅读，也可以按当前工作需要选择主题。各篇从具体问题展开，文末列出专业来源及其支持范围。产品入口、访问条件和法规实施安排，实际使用前仍需核对当前说明。
 
 ## 研发与测试阅读路径
 
-用于培训时，可按“基础控制 → 工具连接 → 接口与测试 → 部署安全”阅读；日常查阅时，可从具体问题跳转。下列工程主题均使用标明性质的教学场景，不将示例当作实测收益。
+用于培训时，可按“基础控制 → 工具连接 → 接口与测试 → 部署安全”阅读；日常查阅时，可从具体问题跳转。下列主题从具体任务展开，构造示例不作为实测收益。
 
 | 当前问题 | 建议阅读 |
 | --- | --- |
@@ -75,7 +76,7 @@ permalink: /ai-knowledge-base/
 {% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/02-检索增强生成（RAG）：构建个人与企业专属知识库.md %}{% endcapture %}
 - [检索增强生成：证据查找、排序与回答核验]({{ article_url | uri_escape }})
 {% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/03-AI工作流自动化：多工具协同与效率提升实践.md %}{% endcapture %}
-- [科研工作流自动化：步骤、状态与失败恢复]({{ article_url | uri_escape }})
+- [AI 工作流自动化：步骤、状态与失败恢复]({{ article_url | uri_escape }})
 
 {% capture article_url %}{% link ai-knowledge-base/03-高效应用与工程实践/04-结构化输出：格式约束与数据正确性的分工.md %}{% endcapture %}
 - [结构化输出：格式约束与数据正确性的分工]({{ article_url | uri_escape }})
@@ -89,9 +90,9 @@ permalink: /ai-knowledge-base/
 ## 04 · 生态格局与安全合规
 
 {% capture article_url %}{% link ai-knowledge-base/04-生态格局与安全合规/01-全球主流大模型与AI工具生态全景（2026版）.md %}{% endcapture %}
-- [模型与工具选型：以科研任务为比较单位]({{ article_url | uri_escape }})
+- [模型与工具选型：以实际任务为比较单位]({{ article_url | uri_escape }})
 {% capture article_url %}{% link ai-knowledge-base/04-生态格局与安全合规/02-AI数据安全与隐私保护：合规使用准则.md %}{% endcapture %}
-- [科研中的 AI 数据安全：处理依据、数据流与责任]({{ article_url | uri_escape }})
+- [AI 数据安全：处理依据、数据流与责任]({{ article_url | uri_escape }})
 
 {% capture article_url %}{% link ai-knowledge-base/04-生态格局与安全合规/03-部署选型：云端接口、开放权重与量化.md %}{% endcapture %}
 - [部署选型：云端接口、开放权重与量化]({{ article_url | uri_escape }})

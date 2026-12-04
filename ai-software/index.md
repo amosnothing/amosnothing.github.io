@@ -1,13 +1,13 @@
 ---
 title: AI 软件工程：前沿技术与企业实践
 category: AI 软件工程
-updated_at: 2026-12-02
+updated_at: 2026-12-04
 level: 通识进阶
 ---
 
 # AI 软件工程：前沿技术与企业实践
 
-面向产品、测试、研发与技术管理岗位，理解 AI 如何参与软件开发，以及企业怎样验证其价值。
+面向产品、测试、研发与技术管理岗位，了解 AI 怎样参与软件开发，以及团队如何接入、验证和维护。
 
 本目录收录长期可查阅的专题文章；每周动态新闻仍归入“AI 资讯周报”。文章末尾列出专业来源，产品状态以原文及官方最新说明为准。
 
@@ -19,12 +19,12 @@ level: 通识进阶
 
 第一次接触 AI 编程工具，可以先读 [从需求到代码](/ai-software/from-request-to-code/)，用一次商品搜索修复理解客户端与模型服务端如何协作。
 
-先理解编程智能体，再了解上下文与协作方式。想知道 Claude Code、Codex、DeepSeek Harness 背后怎么运转，可以接着读 [Harness 工作原理](/ai-software/agent-harness/)，跟着一次 bug 修复看模型和工具如何往返。随后学习测试审查，最后比较企业案例与落地指标。
+先了解编程智能体的执行流程，再了解上下文与协作边界。想知道 Claude Code、Codex、DeepSeek Harness 背后怎么运转，可以接着读 [Harness 工作原理](/ai-software/agent-harness/)，跟着一次 bug 修复看模型和工具如何往返。随后学习测试审查，最后比较企业案例与落地指标。
 
 如果工作中常用截图和操作录像排查问题，可以阅读 [AI 是如何识别图片与视频的](/ai-software/image-video-understanding/)，理解视觉特征、图文关联与视频时间关系，并学习怎样核验视觉分析结果。
 
 ## 常用术语
 
-遇到 MCP、Skill、Hook、AGENTS.md、规格驱动开发、Vibe Coding、Evals 或提示注入等名词，可以从 [术语与方法](/ai-software/terminology/) 查阅。各篇结合具体开发任务解释用途、分工与验证方式。
+遇到 MCP、Skill、Hook、AGENTS.md、规格驱动开发、Vibe Coding、Evals 或提示注入等名词，可以从 [术语与方法](/ai-software/terminology/) 查阅。教程提供操作步骤与可复用材料；前沿范式说明适用条件与代价；企业案例区分生产经验、实验与演示。
 
 ## 文章目录

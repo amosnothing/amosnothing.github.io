@@ -267,12 +267,7 @@ test('weekly news uses one ISO-week-named file per week and appears in navigatio
       const dates = items.map(([, date]) => date);
       assert.deepEqual(dates, [...dates].sort().reverse(), `${name}: ${region} newest first`);
       for (const [, date, title, text] of items) {
-        if (text.includes('**核心内容**')) {
-          assert.match(text, /\*\*一句话看点\*\*/);
-          assert.match(text, /\*\*信源\*\*/);
-        } else {
-          assert.equal(text.match(/\*\*(?:发布|报道)日期\*\*：(\d{4}-\d{2}-\d{2})/)[1], date, title);
-        }
+        assert.equal(text.match(/\*\*(?:发布|报道)日期\*\*：(\d{4}-\d{2}-\d{2})/)[1], date, title);
         assert.ok(date >= new Date(source.data.week_start).toISOString().slice(0, 10) && date <= new Date(source.data.week_end).toISOString().slice(0, 10), title);
       }
     }
@@ -639,16 +634,15 @@ test('engineering basics are discoverable from overview, module navigation and s
   assert.ok(structured.includes('合法 JSON、符合结构、符合事实是三项不同检查'));
 });
 
-test('Molmo 3 pilot brief uses a dated title, concise facts, takeaway and source', async () => {
+test('Molmo 3 news retains publication metadata, overview, reading notes and original source', async () => {
   const source = await readFile(path.join(root, 'ai-weekly/2026-week49.md'), 'utf8');
-  const brief = source.match(/^### 2026-12-03｜Ai2 发布 Molmo 3[\s\S]*?(?=^### )/m)?.[0];
-  assert.ok(brief);
-  assert.match(brief, /\*\*核心内容\*\*/);
-  assert.match(brief, /\*\*一句话看点\*\*/);
-  assert.match(brief, /\*\*信源\*\*.*https:\/\/allenai.org\/blog\/molmo3/);
-  assert.doesNotMatch(brief, /工程影响|新闻概览|阅读提示/);
-  const visible = brief.replace(/https:\/\/[^)\s]+/g, '').replace(/[#*`\[\]()]|\s/g, '');
-  assert.ok(visible.length >= 100 && visible.length <= 200, `Brief length: ${visible.length}`);
+  const item = source.match(/^### 2026-12-03｜Ai2 发布 Molmo 3[\s\S]*?(?=^### )/m)?.[0];
+  assert.ok(item);
+  assert.match(item, /\*\*发布日期\*\*：2026-12-03 · \*\*类别\*\*：多模态与开放研究 · \*\*状态\*\*：/);
+  for (const label of ['新闻概览', '阅读提示', '原文']) assert.ok(item.includes(`**${label}**`));
+  assert.match(item, /\*\*原文\*\*.*https:\/\/allenai.org\/blog\/molmo3/);
+  assert.doesNotMatch(item, /核心内容|一句话看点|值得关注/);
   const html = await read('ai-weekly/2026-11-30/index.html');
-  assert.ok(html.includes('一句话看点') && html.includes('Ai2 官方发布'));
+  assert.ok(html.includes('Molmo 3: Bringing 3D understanding and grounding to an open vision-language model'));
+  assert.doesNotMatch(html, /一句话看点|Ai2 官方发布/);
 });

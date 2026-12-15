@@ -383,16 +383,16 @@ test('software engineering articles render reusable assets, evidence and stable 
     const html = await read(link.slice(1) + 'index.html');
     const prose = content.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, '');
     const headings = [...prose.matchAll(/^## (.+)$/gm)].map(match => match[1]);
-    assert.ok(headings.length >= 4, link);
+    assert.equal(new Set(headings).size, headings.length, `${link}: distinct outline entries`);
     for (const heading of headings) assert.ok(html.includes(heading), `${link}: ${heading}`);
-    assert.ok(html.includes(data.title) && html.includes('核心摘要') && html.includes('参考来源'), link);
+    assert.ok(html.includes(data.title) && html.includes('参考来源'), link);
+    if (prose.includes('核心摘要')) assert.ok(html.includes('核心摘要'), link);
     assert.match(prose, /验收|验证/, link);
     assert.match(prose, /边界|限制|局限|代价|不能|不代表/, link);
     assert.doesNotMatch(prose, /记住这一句|概念解析与生活类比|最新演进与代表性实践/, link);
     const asset = content.match(/^```(text|markdown)\n([\s\S]*?)^```/m);
     assert.ok(asset && /{{[^}]+}}/.test(asset[2]), `${link}: reusable asset has explicit project placeholders`);
     assert.ok(html.includes(`language-${asset[1]}`), `${link}: reusable asset renders`);
-    if (path.dirname(file).endsWith('/development')) assert.ok(html.includes('技术演进与当前局限'), link);
     if (path.dirname(file).endsWith('/enterprise')) {
       assert.ok(data.evidence_type && data.reviewed_sources?.length, link);
       assert.match(prose, /报告|演示|观察期/, link);

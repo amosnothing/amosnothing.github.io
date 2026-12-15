@@ -1,13 +1,13 @@
 ---
-title: MCP：编程工具怎样连接外部系统
+title: MCP：编程工具与外部系统的连接机制
 category: AI 软件工程
-updated_at: 2026-12-04
+updated_at: 2026-12-15
 level: 通识进阶
 nav_order: 1
 sidebar_title: MCP 协议
 ---
 
-# MCP：编程工具怎样连接外部系统
+# MCP：编程工具与外部系统的连接机制
 
 **核心摘要**：MCP 规定 AI 应用如何连接工具与资料服务。接入的重点是能力描述、身份、调用结果和权限边界，而不是连接数量。
 

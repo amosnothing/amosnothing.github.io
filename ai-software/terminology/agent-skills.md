@@ -1,13 +1,13 @@
 ---
-title: Skill：把重复开发任务整理成可复用方法
+title: Skill：重复开发任务的封装与复用
 category: AI 软件工程
-updated_at: 2026-12-04
+updated_at: 2026-12-15
 level: 通识进阶
 nav_order: 2
 sidebar_title: Skill 技能
 ---
 
-# Skill：把重复开发任务整理成可复用方法
+# Skill：重复开发任务的封装与复用
 
 **核心摘要**：Skill 把重复任务的方法、资料和可选脚本整理成按需加载的包。它能减少重复说明，但可靠性仍取决于内容、环境和实际验证。
 
@@ -17,7 +17,7 @@ sidebar_title: Skill 技能
 
 Agent Skills 规范要求技能目录至少包含 `SKILL.md`，元数据说明名称和适用任务，正文描述方法，也可以附参考资料、脚本或模板。按需加载先用简短描述匹配任务，再读取所需内容，不等于更新模型参数。[[1]](https://agentskills.io/specification)
 
-## 2. 与其他机制怎样分工
+## 2. 技能与其他机制的分工
 
 | 需要解决的问题 | 适合放在哪里 | 取舍 |
 | --- | --- | --- |

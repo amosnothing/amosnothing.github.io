@@ -5,11 +5,12 @@ import path from 'node:path';
 import { files, postRoute, convertContent, weeklyFileStem, redirectHtml } from '../scripts/prepare-site.mjs';
 
 const softwareGroups = [
-    ['development', '研发技术', ['from-request-to-code', 'agentic-engineering', 'coding-agents', 'agent-harness', 'repository-understanding', 'context-and-multi-agent', 'agent-memory', 'parallel-development', 'image-video-understanding', 'sdd-practice', 'execution-environments', 'agent-tracing', 'model-routing', 'local-agent', 'codebase-design', 'delivery-workflow']],
+    ['development', '研发技术', ['from-request-to-code', 'agentic-engineering', 'sdd-practice', 'coding-agents', 'agent-harness', 'local-agent', 'repository-understanding', 'context-and-multi-agent', 'codebase-design', 'agent-memory', 'parallel-development', 'execution-environments', 'agent-tracing', 'model-routing', 'image-video-understanding', 'delivery-workflow']],
     ['testing', '测试质量', ['quality-engineering', 'api-retry', 'ui-feedback', 'review-replay', 'agent-reliability']],
     ['enterprise', '企业实践', ['enterprise-adoption', 'alibaba-rd-practice', 'bytedance-testing']],
     ['terminology', '术语与方法', ['model-context-protocol', 'agent-skills', 'agent-hooks', 'project-instructions', 'spec-driven-development', 'vibe-coding', 'agent-evals', 'prompt-injection']],
   ];
+const articleItems = group => group.items.flatMap(item => item.items ?? [item]);
 const softwareSlugs = softwareGroups.flatMap(([, , slugs]) => slugs);
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -367,7 +368,7 @@ test('software engineering articles render reusable assets, evidence and stable 
   const matter = (await import('gray-matter')).default;
   const articles = (await files(path.join(root, 'ai-software'))).filter(file => file.endsWith('.md') && !file.endsWith('/index.md'));
   assert.equal(articles.length, softwareSlugs.length);
-  assert.deepEqual(navigation.software.flatMap(group => group.items.map(item => item.link)),
+  assert.deepEqual(navigation.software.flatMap(articleItems).map(item => item.link),
     softwareSlugs.map(slug => `/ai-software/${slug}/`));
   const index = await read('ai-software/index.html');
   for (const file of articles) {
@@ -376,7 +377,7 @@ test('software engineering articles render reusable assets, evidence and stable 
     assert.equal(data.level, '通识进阶');
     assert.ok(data.updated_at);
     const link = `/ai-software/${path.basename(file, '.md')}/`;
-    const item = navigation.software.flatMap(group => group.items).find(item => item.link === link);
+    const item = navigation.software.flatMap(articleItems).find(item => item.link === link);
     assert.ok(item && item.text.length <= 10, link);
     assert.ok(index.includes(link));
     const html = await read(link.slice(1) + 'index.html');
@@ -458,9 +459,18 @@ test('software topics have collapsible groups, group landing pages and stable ar
     assert.equal(group.text, label);
     assert.equal(group.link, `/ai-software/${slug}/`);
     assert.equal(group.collapsed, false);
-    assert.deepEqual(group.items.map(item => item.link), articles.map(name => `/ai-software/${name}/`));
+    assert.deepEqual(articleItems(group).map(item => item.link), articles.map(name => `/ai-software/${name}/`));
     assert.ok(overview.includes(group.link));
     const landing = await read(`ai-software/${slug}/index.html`);
+    if (slug === 'development') {
+      assert.equal(group.items.length, 6);
+      for (const topic of group.items) {
+        assert.equal(topic.collapsed, true);
+        assert.ok(topic.items.length >= 2 && topic.items.length <= 3);
+        assert.ok(overview.includes(`href="${group.link}#${topic.id}"`));
+        assert.ok(landing.includes(`id="${topic.id}"`));
+      }
+    }
     for (const name of articles) {
       const file = `ai-software/${slug}/${name}.md`;
       const route = `/ai-software/${name}/`;
@@ -470,7 +480,7 @@ test('software topics have collapsible groups, group landing pages and stable ar
       const html = await read(route.slice(1) + 'index.html');
       const sections = [...html.matchAll(/<section class="VPSidebarItem level-0([^"]*)"/g)];
       assert.equal(sections.filter(([, classes]) => classes.split(' ').includes('collapsible')).length, 4);
-      assert.equal((html.match(/class="VPSidebarItem level-1 is-link/g) || []).length, softwareSlugs.length + 1);
+      assert.equal((html.match(/class="VPSidebarItem level-[12] is-link/g) || []).length, softwareSlugs.length + 1);
       for (const [, title] of expected) assert.ok(html.includes(title));
     }
   }

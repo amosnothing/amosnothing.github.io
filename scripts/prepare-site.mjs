@@ -132,15 +132,41 @@ export async function prepare() {
     documentRoutes[path.relative(root, file)] = link;
     const articles = softwareSources.filter(article => path.dirname(article.file) === path.dirname(file));
     if (!articles.length) throw new Error(`Empty software group: ${file}`);
-    const items = articles.map(article => ({ text: article.source.data.sidebar_title, link: documentRoutes[path.relative(root, article.file)] }));
+    const byName = new Map(articles.map(({ file, source }) => [path.basename(file, '.md'), {
+      text: source.data.sidebar_title, title: source.data.title, link: documentRoutes[path.relative(root, file)]
+    }]));
+    const menuItem = ({ text, link }) => ({ text, link });
+    const list = entries => entries.map(item => `- [${item.title}](${item.link})`).join('\n');
+    let items, directory;
+    if (source.data.topics) {
+      const sections = [];
+      const ids = new Set();
+      items = source.data.topics.map(({ title, id, intro, articles: names }) => {
+        if (!names.length || !/^[a-z-]+$/.test(id) || ids.has(id)) throw new Error(`Invalid topic in ${file}: ${id}`);
+        ids.add(id);
+        const entries = names.map(name => {
+          const entry = byName.get(name);
+          if (!entry) throw new Error(`Unknown or duplicate article in ${file}: ${name}`);
+          byName.delete(name);
+          return entry;
+        });
+        sections.push(`## ${title} {#${id}}\n\n${intro}\n\n${list(entries)}`);
+        return { text: title, id, collapsed: true, items: entries.map(menuItem) };
+      });
+      if (byName.size) throw new Error(`Unassigned articles in ${file}: ${[...byName.keys()]}`);
+      directory = sections.join('\n\n');
+    } else {
+      items = [...byName.values()].map(menuItem);
+      directory = list([...byName.values()]);
+    }
     groupedArticles += articles.length;
     software.push({ text: source.data.sidebar_title, link, collapsed: false, items });
-    await write(link.slice(1) + 'index.md', page(source.data.title, source.content + '\n' + articles.map((article, i) => `- [${article.source.data.title}](${items[i].link})`).join('\n')));
+    await write(link.slice(1) + 'index.md', page(source.data.title, source.content + '\n' + directory));
   }
   if (groupedArticles !== softwareSources.length) throw new Error('Every software article must belong to a group with index.md');
   const softwareIndex = matter(await readFile(path.join(root, 'ai-software/index.md'), 'utf8'));
   documentRoutes['ai-software/index.md'] = '/ai-software/';
-  await write('ai-software/index.md', page(softwareIndex.data.title, softwareIndex.content + '\n' + software.map(group => `### [${group.text}](${group.link})\n\n` + group.items.map(item => `- [${item.text}](${item.link})`).join('\n')).join('\n\n')));
+  await write('ai-software/index.md', page(softwareIndex.data.title, softwareIndex.content + '\n' + software.map(group => `### [${group.text}](${group.link})\n\n` + group.items.map(item => `- [${item.text}](${item.link ?? group.link + "#" + item.id})`).join('\n')).join('\n\n')));
   const weekly = [];
   for (const filename of (await files(path.join(root, 'ai-weekly'))).filter(f => f.endsWith('.md')).reverse()) {
     const name = path.basename(filename, '.md');

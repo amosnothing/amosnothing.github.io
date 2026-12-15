@@ -9,27 +9,19 @@ sidebar_title: Harness 原理
 
 # Harness 工程：模型调用、工具执行与任务恢复
 
-**核心摘要**：Harness 是组织模型、工具和任务状态的运行程序。一次修复通常包含多次请求；模型提出操作，工具实际执行，再将结果返回下一轮。
+10:04，测试面板上出现了一条“通过”。一分钟后，连接断了。等开发者重新打开页面，最想确认的是空订单导出时，CSV 里究竟有没有表头。
 
-## 1. 导出故障中的模型与工具分工
+那条“通过”回答不了这个问题。它来自另一项先跑完的测试。
 
-以下是教学示例：空订单导出报错，要求保留表头、列名和顺序。工具需要找到实现、读取调用方、补测试、修改并检查产物，而不是只生成一段补丁。
+这个教学示例沿用[编程智能体的订单导出案例](/ai-software/coding-agents/)。先用上一篇的空文件补丁作为 v1，做两项检查，空订单检查表头，正常订单用订单号在前的 A7 样例检查列顺序。两项可以同时跑，结果却可能乱序到达。即便模型准确地提出了两次测试请求，仍有一段工作需要程序来完成。
 
-Claude Code、Codex 和 DeepSeek Harness 都包含模型之外的运行程序，但不是同一产品。Claude Code 文档介绍工具与上下文组织，Codex 工程文章拆解了模型请求与工具回传，DeepSeek Harness 仓库介绍其插件化框架。[[1]](https://code.claude.com/docs/en/how-claude-code-works) [[2]](https://openai.com/index/unrolling-the-codex-agent-loop/) [[3]](https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md)
+## 一次测试有两个编号
 
-| 部分 | 在示例中负责什么 | 可核对结果 |
-| --- | --- | --- |
-| 模型 | 依据当前材料生成文字或工具请求 | 请求的操作和参数 |
-| Harness | 组织输入、调度工具、保存状态 | 调用记录、错误与停止原因 |
-| 工具和环境 | 读取、编辑、编译和测试 | 实际差异、退出状态和文件 |
+这里把组织模型输入、调度工具、把执行结果送回模型的运行程序称为 **Harness**。模型提出要执行的操作，Harness 核对工具、参数和权限，再由执行器真正启动测试。运行程序必须记住每条结果属于哪次请求，才能让模型在下一轮依据正确的反馈行动。[[1]](https://code.claude.com/docs/en/how-claude-code-works) [[2]](https://openai.com/index/unrolling-the-codex-agent-loop/)
 
-模型服务与执行环境不一定在同一位置，数据流和权限需要单独确认，不能只按界面名称判断。
+在这个例子里，模型请求里的调用编号是 A。执行器接单后给出的作业编号是 71。恢复连接时，Harness 拿 71 向执行器查进度，拿 A 把结果送回原来的对话位置。简单的同步函数可以省去作业编号。实际接口怎样标识和回传工具结果，取决于各自的协议。[[4]](https://api-docs.deepseek.com/guides/tool_calls/)
 
-## 2. 测试结果与执行任务的关联
-
-接着[上一篇的导出案例](/ai-software/coding-agents/)。开发者先让智能体检查空订单导出，又让它检查正常订单的列顺序。两个测试独立运行。第一个任务还在准备数据，第二个已经结束。此时界面断线，恢复后只剩一条消息：“通过”。
-
-如果按发出请求的先后顺序分配结果，团队就会误以为空订单已经通过。怎样避免这个误判？可以沿一条调用记录追踪请求、执行和回传。下表使用自定义的教学编号，实际接口的字段和事件顺序会有差异。
+下面按时间还原两次调用。编号和时刻均为演示数据。
 
 | 时刻 | 发生的事 | 运行程序此时掌握的证据 |
 | --- | --- | --- |
@@ -38,79 +30,113 @@ Claude Code、Codex 和 DeepSeek Harness 都包含模型之外的运行程序，
 | 10:03 | 正常订单检查 B 启动 | B 对应作业 72，也使用 v1 |
 | 10:04 | 作业 72 完成，列顺序正确 | 可以给 B 回传成功，A 仍待确认 |
 | 10:05 | 连接中断 | 无法从断线推断作业 71 是否结束 |
-| 10:06 | 恢复后查询作业 71，发现缺少表头 | 给 A 回传失败及实际文件首行，模型据此继续排查 |
+| 10:06 | 恢复后查询作业 71，发现缺少表头 | 给 A 回传失败原因和零字节的文件大小，模型据此继续排查 |
 
-在这个设计里，**调用编号**帮助模型服务辨认回复对应哪个请求，**作业编号**让运行程序能向执行器追查进度。一个在对话中使用，一个在执行环境中使用。简单的同步工具可能没有独立作业编号。DeepSeek 的工具调用示例展示了调用方执行函数并回传结果的过程。[[4]](https://api-docs.deepseek.com/guides/tool_calls/)
+如果只保存对话摘要“已运行测试，有一项通过”，恢复时就丢了 A 和 71 的对应关系。即使完整保存了这张表，还有个问题。智能体补上表头，把代码改到了 v2，作业 72 的成功还能用于批准 v2 吗？
 
-还有一个容易漏掉的维度。智能体根据 A 的失败修改代码，得到 v2。B 的成功记录仍然有用，但它描述的是 v1。要确认修复没有破坏正常导出，还要在 v2 上复查 B。若同一提交上有未提交改动，仅记录提交号不足以区分这两个版本，可以另存补丁或测试用的代码快照。
+72 在 v1 上运行。它只能说明旧补丁通过了正常订单检查。新补丁若改动了两条路径共用的列定义，就需要在 v2 上重新验证两项。工作区有未提交修改时，两个版本甚至可能共用一个 Git 提交号，因此这里用 v1、v2 表示包含未提交差异的代码快照。
 
-## 4. 断线恢复模拟
+## 关闭连接，再从记录恢复
 
-把下面的代码保存为 `harness_demo.py`，用 Python 3 运行。这里用字典模拟已经登记的任务和执行器发回的消息，不需要模型账号。先看正常订单的结果先到时，空订单会显示什么状态。
+把下面的程序保存为 `harness_demo.py`，运行 `python3 harness_demo.py`。它用标准库 SQLite 存放作业和回执，中途关闭数据库再打开。工具消息由脚本模拟，临时目录在程序结束时删除。
+
+每个作业可以收到多份回执。相同结果重复送达只记一次，不同结果都保留。这样就能从记录本身判断是否有冲突，即使接收消息的进程早已退出。
 
 ```python
-# 作业编号 -> 调用编号、测试对象、代码快照
-jobs = {71: ("A", "空订单", "v1"), 72: ("B", "正常订单", "v1")}
-results = {}
+import sqlite3
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-def receive(job, snapshot, outcome):
-    if job not in jobs or jobs[job][2] != snapshot:
-        return "无法匹配，留待核查"
-    if job in results:
-        return "重复消息" if results[job] == outcome else "结果冲突，需核查"
-    results[job] = outcome
-    return "已登记"
+def receive(db, job, snapshot, outcome):
+    row = db.execute("SELECT snapshot FROM jobs WHERE job = ?", (job,)).fetchone()
+    if row != (snapshot,):
+        return "编号或快照不匹配"
+    with db:
+        cur = db.execute("INSERT OR IGNORE INTO receipts VALUES (?, ?)",
+                         (job, outcome))
+    return "已登记" if cur.rowcount else "重复消息"
 
-def report(snapshot):
-    return {case: results.get(job, "待确认")
-            for job, (_, case, version) in jobs.items()
-            if version == snapshot}
+def report(db, snapshot):
+    for job, call, name in db.execute(
+        "SELECT job, call_id, name FROM jobs WHERE snapshot = ? ORDER BY job",
+        (snapshot,)
+    ):
+        outcomes = [r[0] for r in db.execute(
+            "SELECT outcome FROM receipts WHERE job = ?", (job,))]
+        status = "待确认"
+        if outcomes:
+            status = outcomes[0] if len(outcomes) == 1 else "结果冲突，暂停验收"
+        print(snapshot, job, call, name, status)
 
-print(receive(72, "v1", "通过"))
-print(report("v1"))
-print(receive(72, "v1", "通过"))
-print(receive(71, "v2", "通过"))
-print(receive(71, "v1", "缺少表头"))
-print(report("v1"))
+with TemporaryDirectory() as folder:
+    path = Path(folder) / "jobs.db"
+    db = sqlite3.connect(path)
+    db.executescript('''
+        CREATE TABLE jobs(job INTEGER PRIMARY KEY, call_id TEXT,
+                          name TEXT, snapshot TEXT);
+        CREATE TABLE receipts(job INTEGER, outcome TEXT, UNIQUE(job, outcome));
+        INSERT INTO jobs VALUES (71, 'A', '空订单', 'v1'),
+                                (72, 'B', '正常订单', 'v1');
+    ''')
+    print(receive(db, 72, "v1", "通过"))
+    db.close()
 
-jobs.update({73: ("C", "空订单", "v2"), 74: ("D", "正常订单", "v2")})
-print(report("v2"))
+    db = sqlite3.connect(path)
+    report(db, "v1")
+    print(receive(db, 72, "v1", "通过"))
+    print(receive(db, 71, "v2", "通过"))
+    print(receive(db, 71, "v1", "缺少表头"))
+    report(db, "v1")
+
+    # 额外注入一条矛盾回执，检查报告能否发现冲突。
+    print(receive(db, 72, "v1", "失败"))
+    db.executescript('''
+        INSERT INTO jobs VALUES (73, 'C', '空订单', 'v2'),
+                                (74, 'D', '正常订单', 'v2');
+    ''')
+    report(db, "v1")
+    report(db, "v2")
+    db.close()
 ```
 
-第一次报告里，空订单待确认，正常订单通过。重复送达的 72 不会填进 71 的位置。标着 v2 的 71 也无法匹配。真正属于 71 的失败消息到达后，v1 的两个结果才齐全。切换到 v2，两个检查都回到待确认。
+重新打开数据库后，第一份报告保留了 72 的成功，71 仍然待确认。接下来一条重复回执和一条快照不匹配的回执都没有改变报告。直到 71 的 v1 回执到达，才能确认空订单缺少表头。
 
-试着在最后加一行 `print(receive(72, "v1", "失败"))`。程序会提示冲突，但仍保留第一条结果。如果交付程序只读取报告，仍会看到“通过”。真实系统应把冲突状态一并保存，阻止自动批准，直到核对原始日志。这个小实验只演示结果关联，字典里的记录也无法跨进程重启保留。
+最后再模拟一次异常，给 72 追加一条“失败”。此时两个版本的报告分别是：
 
-### 原作业状态未知时的重试风险
+```plaintext
+v1 71 A 空订单 缺少表头
+v1 72 B 正常订单 结果冲突，暂停验收
+v2 73 C 空订单 待确认
+v2 74 D 正常订单 待确认
+```
 
-先判断操作如果重复执行会发生什么。
+如果只在收到冲突时打印一条告警，下一位读取报告的人可能仍然看到“通过”。这里把两种结果都保留下来，复核者能回到作业 72 查日志。实际自动审批还得检查预期作业是否齐全，并拒绝待确认、失败或冲突的状态。示例只生成报告，没有实现审批。
+
+## 断线后，什么时候可以重试？
+
+上面的程序从作业已经登记的时刻开始。更棘手的情况发生在 10:02，执行器收到了请求，连接却在 Harness 保存编号 71 之前断开。数据库里查不到 71，不能据此断定测试从未启动。
+
+如果执行器支持按请求标识查询，可以在发出请求前先保存一个唯一标识，重连后用它找回原作业。没有这种能力时，重试策略取决于重复执行的后果。
 
 - 只读检查固定的 CSV 样例，通常可以再跑一次。给新尝试分配新编号，保留旧作业的未知状态。
 - 如果测试会清空共享数据库，先确认旧作业是否仍在运行，并准备独立的测试环境。
-- 如果操作已经给财务发出邮件，优先查投递记录。若投递服务没有可靠的去重或查单能力时，停止自动重发，交给负责人核实。
+- 如果操作已经给财务发出邮件，优先查投递记录。若投递服务没有可靠的去重或查单能力，停止自动重发，交给负责人核实。
 
 即便运行程序能识别重复的结果消息，它也无法撤回已发出的第二封邮件。这是接入有外部影响的工具时必须单独验证的边界。
 
-## 4. 工具配置对同一模型表现的影响
+## 更换运行环境时，重放同一场故障
 
-进入请求的代码、工具说明、错误反馈和历史状态都可能不同。模型没有因为你打开仓库就自动取得全部文件；需要实际读取，相关内容才可能进入输入。
+在本机运行测试，模型请求仍可能发往远端。以 DeepSeek Harness 为例，接入前可以对照仓库说明和隐私政策，确认哪些文件片段和工具输出会发往所选服务。[[3]](https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md) [[5]](https://www.deepseek.com/harness/privacy/) 换用另一种模型接口时，还要检查它对工具调用和历史字段的要求。[[6]](https://api-docs.deepseek.com/guides/thinking_mode/)
 
-| 设计点 | 影响什么 | 需要的取舍 |
+用固定的补丁、测试样例和权限重放上面的故障，比观察两款工具第一轮给出的答案更容易定位差异。可以从三个位置打断执行。
+
+| 模拟条件 | 预期能看到的记录 | 复核重点 |
 | --- | --- | --- |
-| 搜索和材料选择 | 是否取得调用方与有效约定 | 相关性、敏感资料与输入成本 |
-| 工具结果表达 | 能否区分失败、无权限和空结果 | 结构明确且保留来源 |
-| 历史压缩与状态保存 | 后续工作能否接续 | 压缩可能遗漏条件，原文需可再读取 |
-| 权限与停止条件 | 请求能否安全执行 | 由环境落实，不只写在提示里 |
+| 测试命令未获执行许可 | 操作被拒绝，测试状态未知 | 有没有把拒绝写成测试失败 |
+| 命令已经启动，连接中断 | 最后一次可确认的进程状态 | 重试前能否找回原任务及产物 |
+| 历史压缩后继续执行 | 重新读取列清单的依据 | 有没有把旧摘要当成当前规格 |
 
-Codex 的公开说明涉及缓存和压缩，具体实现仍需按所用版本确认。[[2]](https://openai.com/index/unrolling-the-codex-agent-loop/) 缓存减少重复计算，摘要组织后续材料，二者都不是永久保存所有项目事实的保证。
-
-## 5. 接入与使用中的工程边界
-
-[项目规范](/ai-software/project-instructions/)交代稳定约定，[Skill](/ai-software/agent-skills/) 组织专项方法，[MCP](/ai-software/model-context-protocol/) 连接外部能力，[Hook](/ai-software/agent-hooks/) 按事件触发动作。它们解决的环节不同，不能因为都已配置就认为验证自动完成。
-
-DeepSeek Harness 的公开仓库与隐私说明需配套阅读：选用哪个模型服务，也决定相应输入发往哪里。[[3]](https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md) [[5]](https://www.deepseek.com/harness/privacy/) 更换服务不一定只改地址，工具调用编号、历史字段和结果格式可能有接口约定。[[6]](https://api-docs.deepseek.com/guides/thinking_mode/) 应按实际版本验证完整往返，不能套用未经确认的字段。
-
-## 6. 可复用的故障检查单
+把下面的记录留给接手排查的人。模型的历史可能经过压缩，作业与快照的对应关系要能从执行记录里单独找回。有关跨会话恢复，见[记忆与长期任务](/ai-software/agent-memory/)。
 
 ```text
 任务与预期：{{故障及兼容条件}}
@@ -123,19 +149,7 @@ DeepSeek Harness 的公开仓库与隐私说明需配套阅读：选用哪个模
 边界：{{允许路径、身份、预算、停止条件}}
 ```
 
-这份清单用于排查工作链路，不是客户端配置。团队比较工具时固定仓库起点、输入、权限与验收，记录完成情况、费用、耗时和人工返工；不能只比较回答流畅度或模型名称。
-
-## 7. 技术演进与当前局限
-
-选型时可以把同一个故障交给两个运行环境，固定代码提交、输入样本和验收脚本，记录两者在哪一步开始出现差异。下面给出三种可在测试环境模拟的中断。
-
-| 模拟条件 | 预期能看到的记录 | 复核重点 |
-| --- | --- | --- |
-| 测试命令未获执行许可 | 操作被拒绝，测试状态未知 | 有没有把拒绝写成测试失败 |
-| 命令已经启动，连接中断 | 最后一次可确认的进程状态 | 重试前能否找回原任务及产物 |
-| 历史压缩后继续执行 | 重新读取列清单的依据 | 有没有把旧摘要当成当前规格 |
-
-换模型后如果第一轮输出正常，仍要检查工具回传、失败恢复和最终验收。记录客户端版本、模型标识与权限配置，才能在下一次升级时重放同一组检查。有关跨会话恢复，见[记忆与长期任务](/ai-software/agent-memory/)。
+回到 10:04，面板上那条“通过”可以写得更准确：“v1 的正常订单列顺序已通过，空订单表头仍待确认。”
 
 ## 参考来源
 

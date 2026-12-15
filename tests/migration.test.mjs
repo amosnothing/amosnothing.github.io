@@ -4,6 +4,14 @@ import { readFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { files, postRoute, convertContent, weeklyFileStem, redirectHtml } from '../scripts/prepare-site.mjs';
 
+const softwareGroups = [
+    ['development', '研发技术', ['from-request-to-code', 'agentic-engineering', 'coding-agents', 'agent-harness', 'repository-understanding', 'context-and-multi-agent', 'agent-memory', 'parallel-development', 'image-video-understanding', 'sdd-practice', 'execution-environments', 'agent-tracing', 'model-routing', 'local-agent', 'codebase-design', 'delivery-workflow']],
+    ['testing', '测试质量', ['quality-engineering', 'api-retry', 'ui-feedback', 'review-replay', 'agent-reliability']],
+    ['enterprise', '企业实践', ['enterprise-adoption', 'alibaba-rd-practice', 'bytedance-testing']],
+    ['terminology', '术语与方法', ['model-context-protocol', 'agent-skills', 'agent-hooks', 'project-instructions', 'spec-driven-development', 'vibe-coding', 'agent-evals', 'prompt-injection']],
+  ];
+const softwareSlugs = softwareGroups.flatMap(([, , slugs]) => slugs);
+
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, '.vitepress/dist');
 const navigation = JSON.parse(await readFile(path.join(root, '.vitepress/navigation.json'), 'utf8'));
@@ -142,7 +150,7 @@ test('public AI pages omit editorial review dates while retaining references', a
       }
     }
   }
-  assert.equal(articles, 39 + navigation.weekly.length);
+  assert.equal(articles, 22 + softwareSlugs.length + navigation.weekly.length);
 });
 
 test('all generated internal page links resolve and no Liquid syntax leaks', async () => {
@@ -360,14 +368,9 @@ test('legacy redirects preserve query and fragment and reject unsafe targets', a
 test('software engineering articles render reusable assets, evidence and stable navigation', async () => {
   const matter = (await import('gray-matter')).default;
   const articles = (await files(path.join(root, 'ai-software'))).filter(file => file.endsWith('.md') && !file.endsWith('/index.md'));
-  assert.equal(articles.length, 17);
-  assert.deepEqual(navigation.software.flatMap(group => group.items.map(item => item.link)), [
-    '/ai-software/coding-agents/', '/ai-software/context-and-multi-agent/', '/ai-software/agent-harness/', '/ai-software/image-video-understanding/', '/ai-software/from-request-to-code/', '/ai-software/quality-engineering/', '/ai-software/enterprise-adoption/',
-    '/ai-software/alibaba-rd-practice/', '/ai-software/bytedance-testing/',
-    '/ai-software/model-context-protocol/', '/ai-software/agent-skills/', '/ai-software/agent-hooks/',
-    '/ai-software/project-instructions/', '/ai-software/spec-driven-development/', '/ai-software/vibe-coding/',
-    '/ai-software/agent-evals/', '/ai-software/prompt-injection/',
-  ]);
+  assert.equal(articles.length, softwareSlugs.length);
+  assert.deepEqual(navigation.software.flatMap(group => group.items.map(item => item.link)),
+    softwareSlugs.map(slug => `/ai-software/${slug}/`));
   const index = await read('ai-software/index.html');
   for (const file of articles) {
     const { data, content } = matter(await readFile(file, 'utf8'));
@@ -390,6 +393,7 @@ test('software engineering articles render reusable assets, evidence and stable 
     const asset = content.match(/^```(text|markdown)\n([\s\S]*?)^```/m);
     assert.ok(asset && /{{[^}]+}}/.test(asset[2]), `${link}: reusable asset has explicit project placeholders`);
     assert.ok(html.includes(`language-${asset[1]}`), `${link}: reusable asset renders`);
+    if (path.dirname(file).endsWith('/development')) assert.ok(html.includes('技术演进与当前局限'), link);
     if (path.dirname(file).endsWith('/enterprise')) {
       assert.ok(data.evidence_type && data.reviewed_sources?.length, link);
       assert.match(prose, /报告|演示|观察期/, link);
@@ -448,12 +452,7 @@ test('reviewed enterprise cases use dated primary evidence within a six-month wi
 
 test('software topics have collapsible groups, group landing pages and stable article URLs', async () => {
   const matter = (await import('gray-matter')).default;
-  const expected = [
-    ['development', '研发技术', ['coding-agents', 'context-and-multi-agent', 'agent-harness', 'image-video-understanding', 'from-request-to-code']],
-    ['testing', '测试质量', ['quality-engineering']],
-    ['enterprise', '企业实践', ['enterprise-adoption', 'alibaba-rd-practice', 'bytedance-testing']],
-    ['terminology', '术语与方法', ['model-context-protocol', 'agent-skills', 'agent-hooks', 'project-instructions', 'spec-driven-development', 'vibe-coding', 'agent-evals', 'prompt-injection']],
-  ];
+  const expected = softwareGroups;
   assert.equal(navigation.software.length, expected.length);
   const overview = await read('ai-software/index.html');
   for (const [i, [slug, label, articles]] of expected.entries()) {
@@ -473,7 +472,7 @@ test('software topics have collapsible groups, group landing pages and stable ar
       const html = await read(route.slice(1) + 'index.html');
       const sections = [...html.matchAll(/<section class="VPSidebarItem level-0([^"]*)"/g)];
       assert.equal(sections.filter(([, classes]) => classes.split(' ').includes('collapsible')).length, 4);
-      assert.equal((html.match(/class="VPSidebarItem level-1 is-link/g) || []).length, 18);
+      assert.equal((html.match(/class="VPSidebarItem level-1 is-link/g) || []).length, softwareSlugs.length + 1);
       for (const [, title] of expected) assert.ok(html.includes(title));
     }
   }
@@ -638,4 +637,19 @@ test('Molmo 3 news retains publication metadata, overview, reading notes and ori
   const html = await read('ai-weekly/2026-11-30/index.html');
   assert.ok(html.includes('Molmo 3: Bringing 3D understanding and grounding to an open vision-language model'));
   assert.doesNotMatch(html, /一句话看点|Ai2 官方发布/);
+});
+
+test('weekly review detects backfills, new issues and removed issues without editing the baseline', async () => {
+  const { compareIssues } = await import('../scripts/review-weekly.mjs');
+  const file = 'ai-weekly/2026-week48.md';
+  const source = '### 工具回传\n正文\n';
+  const [first] = compareIssues('', [[file, source]]);
+  const baseline = `${first.hash}  ${file}`;
+  assert.equal(first.status, '新增');
+  assert.deepEqual(compareIssues(baseline, [[file, source.replaceAll('\n', '\r\n')]]), []);
+  const [edited] = compareIssues(baseline, [[file, source + '补录']]);
+  assert.equal(edited.status, '有变更');
+  assert.deepEqual(edited.titles, ['工具回传']);
+  assert.equal(compareIssues(baseline, [])[0].status, '文件缺失');
+  assert.throws(() => compareIssues(baseline + '\n' + baseline, []), /重复登记/);
 });

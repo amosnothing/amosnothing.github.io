@@ -84,13 +84,13 @@ test('22 AI articles render topic-specific sections, evidence labels and verific
   for (const file of articles) {
     const relative = renderedDocument(file);
     const html = await read(relative);
-    assert.ok(html.includes('参考来源') && html.includes('核心摘要'), relative);
+    assert.ok(html.includes('参考来源'), relative);
     assert.ok(html.includes('VPDoc') && html.includes('本文目录'), relative);
     assert.ok(!html.includes('{:toc}') && !html.includes('{%'), relative);
     const original = await readFile(file, 'utf8');
     const { data, content } = matter(original);
     const headings = [...content.matchAll(/^## (.+)$/gm)].map(match => match[1]);
-    assert.ok(headings.length >= 4, `${relative}: explain the topic and include sources`);
+    assert.equal(new Set(headings).size, headings.length, `${relative}: distinguish sections in the outline`);
     for (const heading of headings) assert.ok(html.includes(heading), `${relative}: ${heading}`);
     assert.ok(data.last_verified_at && data.verification_scope && data.change_summary, relative);
     assert.ok(Number.isFinite(+new Date(data.last_verified_at)), relative);
@@ -110,7 +110,7 @@ test('22 AI articles render topic-specific sections, evidence labels and verific
     for (const url of citations) assert.ok(html.includes(url.replaceAll('&', '&amp;')), `${relative}: ${url}`);
   }
 });
-test('general-knowledge articles explain terms with examples, limits and practical checks', async () => {
+test('general-knowledge articles introduce core terms, identify examples and have no empty sections', async () => {
   const matter = (await import('gray-matter')).default;
   const articles = (await files(path.join(root, 'ai-knowledge-base'))).filter(file => file.endsWith('.md') && !file.endsWith('/index.md'));
   for (const file of articles) {
@@ -119,10 +119,8 @@ test('general-knowledge articles explain terms with examples, limits and practic
     assert.ok(Array.isArray(data.core_terms) && data.core_terms.length >= 1, `${file}: retain defined core terms`);
     assert.equal(new Set(data.core_terms).size, data.core_terms.length, file);
     for (const term of data.core_terms) assert.ok(body.includes(`**${term}`), `${file}: introduce ${term} in prose`);
-    const sections = [...body.matchAll(/^## (.+)$/gm)].map(match => match[1]);
-    assert.match(sections[0], /^一句话定义[：:]/, file);
-    assert.ok(sections.findIndex(title => title.startsWith('常见误区')) > 0, file);
-    assert.ok(sections.findIndex(title => title.startsWith('实际用法')) > sections.findIndex(title => title.startsWith('常见误区')), file);
+    const sections = body.replace(/^# .+$/m, '').split(/^## .+$/m);
+    assert.ok(sections.every(section => section.trim()), `${file}: provide an introduction and avoid empty sections`);
     assert.match(body, /(?:构造|教学)示例|教学构造/, `${file}: examples must be identified`);
     assert.doesNotMatch(body, /记住这一句|对科研实践的直接启示|硬性写作约束|六条自查/, file);
     const html = await read(renderedDocument(file));

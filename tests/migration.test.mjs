@@ -246,6 +246,8 @@ test('weekly news uses one ISO-week-named file per week and appears in navigatio
     assert.equal(weeklyFileStem(source.data.week_start), name);
     const sections = [...source.content.matchAll(/^## (国内资讯|国外资讯)\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)];
     assert.deepEqual(sections.map(([, region]) => region), ['国内资讯', '国外资讯'], name);
+    const headlines = sections.flatMap(([, , body]) => [...body.matchAll(/^### \d{4}-\d{2}-\d{2}｜(.+)$/gm)].map(match => match[1].trim()));
+    assert.ok(new Set(headlines).size >= 10, `${name}: at least 10 distinct weekly news items required`);
     for (const [, region, body] of sections) {
       const items = [...body.matchAll(/^### (\d{4}-\d{2}-\d{2})｜([^\n]+)\n([\s\S]*?)(?=^### |$(?![\s\S]))/gm)];
       assert.ok(items.length > 0, `${name}: ${region} must contain news`);

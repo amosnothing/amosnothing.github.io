@@ -168,6 +168,10 @@ export async function prepare() {
   documentRoutes['ai-software/index.md'] = '/ai-software/';
   await write('ai-software/index.md', page(softwareIndex.data.title, softwareIndex.content + '\n' + software.map(group => `### [${group.text}](${group.link})\n\n` + group.items.map(item => `- [${item.text}](${item.link ?? group.link + "#" + item.id})`).join('\n')).join('\n\n')));
   const weekly = [];
+  const archive = ['# AI 资讯周报', 'AI 研究、产品与行业动态，按周归档。展开每周目录可直接跳到单条资讯。'];
+  const { createMarkdownRenderer } = await import('vitepress');
+  const renderer = await createMarkdownRenderer(root);
+  let archiveMonth;
   for (const filename of (await files(path.join(root, 'ai-weekly'))).filter(f => f.endsWith('.md')).reverse()) {
     const name = path.basename(filename, '.md');
     const source = matter(await readFile(filename, 'utf8'));
@@ -178,9 +182,22 @@ export async function prepare() {
     const date = new Date(source.data.week_start).toISOString().slice(0, 10);
     const link = `/ai-weekly/${date}/`;
     weekly.push({ text: source.data.title, link });
+    const month = date.slice(0, 7);
+    if (month !== archiveMonth) {
+      archive.push(`## ${month.slice(0, 4)} 年 ${Number(month.slice(5))} 月`);
+      archiveMonth = month;
+    }
+    // Use VitePress's own heading IDs so punctuation and Chinese text match the article.
+    const headings = [...source.content.matchAll(/^### (\d{4}-\d{2}-\d{2}｜.+)$/gm)].map(m => m[1]);
+    const rendered = renderer.render(headings.map(title => '### ' + title).join('\n\n'));
+    const anchors = [...rendered.matchAll(/<h3 id="([^"]+)"/g)].map(m => m[1]);
+    if (anchors.length !== headings.length) throw new Error(`Missing weekly anchors: ${name}`);
+    const links = headings.map((title, i) => `- [${title.slice(5)}](${link}#${anchors[i]})`);
+    archive.push(`### [${date} 至 ${new Date(source.data.week_end).toISOString().slice(0, 10)}](${link})`,
+      `::: details 本周 ${links.length} 条资讯\n\n${links.join('\n')}\n\n:::`);
     await write(`ai-weekly/${date}/index.md`, matter.stringify(source.content, source.data));
   }
-  await write('ai-weekly/index.md', page('AI 资讯周报', '# AI 资讯周报\n\nAI 研究、产品与行业动态，按周归档。\n\n' + weekly.map(item => `- [${item.text}](${item.link})`).join('\n')));
+  await write('ai-weekly/index.md', page('AI 资讯周报', archive.join('\n\n')));
   const posts = [];
   for (const filename of (await files(path.join(root, 'blog'))).filter(f => /^\d{4}-\d{2}-\d{2}-.+\.md$/.test(path.basename(f)))) {
     const source = matter(await readFile(filename, 'utf8'));

@@ -276,6 +276,10 @@ test('weekly news uses one ISO-week-named file per week and appears in navigatio
     const link = `/ai-weekly/${date}/`;
     const html = await read(`ai-weekly/${date}/index.html`);
     assert.ok(archive.includes(link) && html.includes('周报归档'), name);
+    const targets = [...archive.matchAll(/href="(\/ai-weekly\/[^"#]+\/)#([^"]+)"/g)]
+      .filter(([, route]) => route === link).map(([, , id]) => decodeURIComponent(id));
+    assert.equal(new Set(targets).size, headlines.length, name);
+    for (const id of targets) assert.ok(html.includes(`<h3 id="${id}"`), `${name}: ${id}`);
     assert.ok(home.includes('/ai-weekly/'));
     assert.ok(html.includes('新闻概览') && html.includes('原文') && html.includes('参考来源'), name);
     const urls = [...source.content.matchAll(/\[\[\d+\]\]\((https:\/\/[^)]+)\)/g)].map(m => m[1]);

@@ -1,5 +1,10 @@
 # 内容核验与变更记录
 
+## 2026-12-29 · 故障报告分组和长日志容量
+
+- 《微调的适用边界》核对 AutoTrain 训练数据格式与 scikit-learn 1.10 的 GroupShuffleSplit 文档。运行查表对照，训练集与测试集重叠两个故障编号时命中两条，无重叠时命中一条。没有训练模型。
+- 《部署选型》复核 Hugging Face 模型卡与量化说明、缓存策略和 Transformers v4.57.1 的 DynamicLayer 与 StaticLayer 源码。运行 Python 算例，四条长日志为 4 GiB，一长三短按有效长度为 1.375 GiB。没有实测设备容量。
+
 ## 2026-12-29 · 缓存计价和中断对账
 
 - 《Token 与计费》对照 OpenAI Python 3.76.1 发行包中的 Retries、重试循环及 ChatCompletionChunk.usage，区分应用重试、实际发送和可确认费用。没有推断流中断必定触发重试或收费。
